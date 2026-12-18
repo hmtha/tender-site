@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head(${mode == 'create' ? '发布新招标项目' : '编辑招标项目'})}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<div class="container">
+    <div class="admin-shell">
+        <aside th:replace="~{fragments/admin :: nav(${mode == 'create' ? 'new' : 'tenders'})}"></aside>
+
+        <main>
+            <div class="page-title" style="padding-top:0">
+                <h1 th:text="${mode == 'create' ? '发布新招标项目' : '编辑招标项目'}">编辑招标项目</h1>
+                <div class="crumb">
+                    <a th:href="@{/admin/tenders}">招标项目管理</a> /
+                    <span th:text="${mode == 'create' ? '新建' : tender.code}">新建</span>
+                </div>
+            </div>
+
+            <!-- 编辑态：状态与流转操作 -->
+            <div class="card" th:if="${mode == 'edit'}">
+                <div class="card-head">
+                    <h2>当前状态</h2>
+                    <div class="btn-group">
+                        <span th:classappend="'badge badge-' + ${#strings.toLowerCase(tender.status.name())}"
+                              th:text="${tender.status.label}">状态</span>
+                        <span class="hint">已有 <b th:text="${bidCount}">0</b> 条投标记录</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="btn-group">
+                        <form th:if="${tender.status.name() == 'DRAFT'}"
+                              th:action="@{'/admin/tenders/' + ${tender.id} + '/publish'}" method="post"
+                              class="inline-form">
+                            <button type="submit" class="btn btn-success"
+                                    onclick="return confirm('发布后公告将对所有供应商可见，确认发布？')">发布公告</button>
+                        </form>
+
+                        <form th:if="${tender.status.name() == 'PUBLISHED'}"
+                              th:action="@{'/admin/tenders/' + ${tender.id} + '/close'}" method="post"
+                              class="inline-form">
+                            <button type="submit" class="btn"
+                                    onclick="return confirm('截止后供应商将无法再投标，确认截止？')">截止投标</button>
+                        </form>
+
+                        <form th:if="${tender.status.name() == 'BIDDING_CLOSED'}"
+                              th:action="@{'/admin/tenders/' + ${tender.id} + '/evaluate'}" method="post"
+                              class="inline-form">
+                            <button type="submit" class="btn btn-success">进入评标</button>
+                        </form>
+
+                        <a class="btn btn-outline" th:if="${tender.status.name() != 'DRAFT'}"
+                           th:href="@{'/admin/tenders/' + ${tender.id} + '/bids'}">
+                            查看投标 / 定标（<span th:text="${bidCount}">0</span>）
+                        </a>
+
+                        <a class="btn btn-outline" th:href="@{'/tenders/' + ${tender.id}}" target="_blank">前台预览</a>
+
+                        <form th:if="${!tender.status.isFinal()}"
+                              th:action="@{'/admin/tenders/' + ${tender.id} + '/cancel'}" method="post"
+                              class="inline-form">
+                            <button type="submit" class="btn btn-danger"
+                                    onclick="return confirm('取消后该项目所有投标将作废，确认取消？')">取消项目</button>
+                        </form>
+
+                        <form th:if="${bidCount == 0}"
+                              th:action="@{'/admin/tenders/' + ${tender.id} + '/delete'}" method="post"
+                              class="inline-form">
+                            <button type="submit" class="btn btn-danger"
+                                    onclick="return confirm('删除后不可恢复，确认删除该项目？')">删除项目</button>
+                        </form>
+                    </div>
+                    <p class="hint" style="margin-top:10px">
+                        状态流转：草稿 → 发布公告 → 招标中 → 截止投标 → 评标中 → 定标（生成中标公示）。
+                        已产生投标记录的项目不能删除，只能取消。
+                    </p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2>项目信息</h2>
+                </div>
+                <div class="card-body">
+                    <form th:action="@{${formAction}}" method="post" enctype="multipart/form-data"
+                          th:object="${tenderForm}">
+                        <div class="alert alert-error" th:if="${#fields.hasAnyErrors()}">
+                            <b>请检查以下问题：</b>
+                            <ul>
+                                <li th:each="e : ${#fields.allErrors()}" th:text="${e}">错误</li>
+                            </ul>
+                        </div>
+                        <div class="form-grid">
+                            <div>
+                                <label for="code">项目编号</label>
+                                <input type="text" id="code" th:field="*{code}" placeholder="留空自动生成 ZB-年份-序号">
+                                <div class="hint">留空时系统自动生成，例如 ZB-2026-0007</div>
+                            </div>
+                            <div>
+                                <label for="category">项目类别<span class="req">*</span></label>
+                                <select id="category" th:field="*{category}">
+                                    <option value="工程">工程</option>
+                                    <option value="货物">货物</option>
+                                    <option value="服务">服务</option>
+                                </select>
+                            </div>
+                            <div class="full">
+                                <label for="title">项目名称<span class="req">*</span></label>
+                                <input type="text" id="title" th:field="*{title}"
+                                       th:classappend="${#fields.hasErrors('title')} ? 'is-invalid'"
+                                       placeholder="例如：市政务云平台机房改造工程">
+                                <span class="field-error" th:if="${#fields.hasErrors('title')}"
+                                      th:errors="*{title}">错误</span>
+                            </div>
+                            <div>
+                                <label for="purchaser">招标人（采购单位）<span class="req">*</span></label>
+                                <input type="text" id="purchaser" th:field="*{purchaser}"
+                                       th:classappend="${#fields.hasErrors('purchaser')} ? 'is-invalid'">
+                                <span class="field-error" th:if="${#fields.hasErrors('purchaser')}"
+                                      th:errors="*{purchaser}">错误</span>
+                            </div>
+                            <div>
+                                <label for="agency">招标代理机构</label>
+                                <input type="text" id="agency" th:field="*{agency}">
+                            </div>
+                            <div>
+                                <label for="region">项目地区</label>
+                                <input type="text" id="region" th:field="*{region}" placeholder="例如：北京市">
+                            </div>
+                            <div>
+                                <label for="budget">预算金额 / 招标控制价（元）</label>
+                                <input type="number" id="budget" th:field="*{budget}" step="0.01" min="0">
+                                <span class="field-error" th:if="${#fields.hasErrors('budget')}"
+                                      th:errors="*{budget}">错误</span>
+                            </div>
+                            <div>
+                                <label for="deposit">投标保证金（元）</label>
+                                <input type="number" id="deposit" th:field="*{deposit}" step="0.01" min="0">
+                            </div>
+                            <div>
+                                <label for="publishTime">发布时间</label>
+                                <input type="datetime-local" id="publishTime" th:field="*{publishTime}">
+                            </div>
+                            <div>
+                                <label for="bidDeadline">投标截止时间<span class="req">*</span></label>
+                                <input type="datetime-local" id="bidDeadline" th:field="*{bidDeadline}"
+                                       th:classappend="${#fields.hasErrors('bidDeadline')} ? 'is-invalid'">
+                                <span class="field-error" th:if="${#fields.hasErrors('bidDeadline')}"
+                                      th:errors="*{bidDeadline}">错误</span>
+                                <span class="field-error" th:if="${#fields.hasErrors('deadlineInFuture')}"
+                                      th:errors="*{deadlineInFuture}">错误</span>
+                            </div>
+                            <div>
+                                <label for="openTime">开标时间</label>
+                                <input type="datetime-local" id="openTime" th:field="*{openTime}">
+                                <span class="field-error" th:if="${#fields.hasErrors('openTimeAfterDeadline')}"
+                                      th:errors="*{openTimeAfterDeadline}">错误</span>
+                            </div>
+                            <div>
+                                <label for="contactPerson">联系人</label>
+                                <input type="text" id="contactPerson" th:field="*{contactPerson}">
+                            </div>
+                            <div>
+                                <label for="contactPhone">联系电话</label>
+                                <input type="text" id="contactPhone" th:field="*{contactPhone}">
+                            </div>
+                            <div class="full">
+                                <label for="summary">公告摘要</label>
+                                <textarea id="summary" th:field="*{summary}" rows="2"
+                                          placeholder="一句话概括项目内容，用于列表页展示（不超过 500 字）"></textarea>
+                            </div>
+                            <div class="full">
+                                <label for="content">公告正文</label>
+                                <textarea id="content" th:field="*{content}" rows="14"
+                                          placeholder="项目概况、招标范围、投标人资格要求、投标与开标安排等"></textarea>
+                            </div>
+                            <div class="full">
+                                <label for="attachment">招标文件</label>
+                                <input type="file" id="attachment" th:field="*{attachment}">
+                                <div class="hint">
+                                    支持 pdf / doc / docx / xls / xlsx / zip / rar / jpg / png，单个文件不超过 20MB。
+                                    <span th:if="${mode == 'edit' && tender.attachmentName != null}">
+                                        当前附件：<b th:text="${tender.attachmentName}">文件</b>（重新上传将覆盖原文件）
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions" style="margin-top:22px">
+                            <button type="submit" class="btn btn-lg"
+                                    th:text="${mode == 'create' ? '保存为草稿' : '保存修改'}">保存</button>
+                            <a class="btn btn-outline btn-lg" th:href="@{/admin/tenders}">返回列表</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

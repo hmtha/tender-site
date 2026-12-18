@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/common :: head(${tender.title})}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<div class="container">
+    <div class="page-title">
+        <div class="crumb"><a th:href="@{/}">首页</a> / <a th:href="@{/tenders}">招标公告</a> / 公告详情</div>
+    </div>
+
+    <div class="detail-grid">
+        <div>
+            <div class="card">
+                <div class="detail-head">
+                    <h1 class="detail-title" th:text="${tender.title}">项目名称</h1>
+                    <div class="tender-meta">
+                        <span th:classappend="'badge badge-' + ${#strings.toLowerCase(tender.status.name())}"
+                              th:text="${tender.status.label}">状态</span>
+                        <span>项目编号：<b th:text="${tender.code}">ZB-2026-0001</b></span>
+                        <span>发布时间：<b
+                                th:text="${tender.publishTime != null ? #temporals.format(tender.publishTime, 'yyyy-MM-dd HH:mm') : '未发布'}">-</b></span>
+                        <span>已有 <b th:text="${activeBidCount}">0</b> 家供应商投标</span>
+                    </div>
+                </div>
+
+                <div class="card-body" style="padding-bottom:0">
+                    <div class="alert alert-success" th:if="${tender.status.name() == 'AWARDED' && winner != null}">
+                        🏆 本项目已完成定标。中标供应商：<b th:text="${winner.supplier.displayName}">-</b>，
+                        中标金额：<b class="money"
+                                th:text="'¥' + ${#numbers.formatDecimal(winner.amount, 1, 'COMMA', 2, 'POINT')}">0</b> 元
+                    </div>
+                    <div class="alert alert-warning"
+                         th:if="${tender.status.name() == 'CANCELLED'}">
+                        该项目已取消，相关投标均已作废。
+                    </div>
+                    <div class="note" th:if="${tender.summary != null}">
+                        <b>项目概况：</b><span th:text="${tender.summary}">摘要</span>
+                    </div>
+                </div>
+
+                <div class="card-head" style="border-top:1px solid var(--border)">
+                    <h3>项目基本信息</h3>
+                </div>
+                <div class="card-body" style="padding-top:6px">
+                    <table class="meta-table">
+                        <tr>
+                            <th>项目类别</th>
+                            <td th:text="${tender.category}">工程</td>
+                            <th>项目地区</th>
+                            <td th:text="${tender.region} ?: '不限'">地区</td>
+                        </tr>
+                        <tr>
+                            <th>招标人</th>
+                            <td th:text="${tender.purchaser}">单位</td>
+                            <th>招标代理机构</th>
+                            <td th:text="${tender.agency} ?: '-'">机构</td>
+                        </tr>
+                        <tr>
+                            <th>预算金额</th>
+                            <td class="money"
+                                th:text="${tender.budget != null ? '¥' + #numbers.formatDecimal(tender.budget, 1, 'COMMA', 2, 'POINT') + ' 元' : '详见招标文件'}">-</td>
+                            <th>投标保证金</th>
+                            <td th:text="${tender.deposit != null ? '¥' + #numbers.formatDecimal(tender.deposit, 1, 'COMMA', 2, 'POINT') + ' 元' : '-'}">-</td>
+                        </tr>
+                        <tr>
+                            <th>投标截止时间</th>
+                            <td><b th:text="${#temporals.format(tender.bidDeadline, 'yyyy-MM-dd HH:mm')}">-</b></td>
+                            <th>开标时间</th>
+                            <td th:text="${tender.openTime != null ? #temporals.format(tender.openTime, 'yyyy-MM-dd HH:mm') : '另行通知'}">-</td>
+                        </tr>
+                        <tr>
+                            <th>联系人</th>
+                            <td th:text="${tender.contactPerson} ?: '-'">-</td>
+                            <th>联系电话</th>
+                            <td th:text="${tender.contactPhone} ?: '-'">-</td>
+                        </tr>
+                        <tr>
+                            <th>招标文件</th>
+                            <td colspan="3">
+                                <a class="btn btn-sm btn-outline" th:if="${tender.attachmentPath != null}"
+                                   th:href="@{'/files/tender/' + ${tender.id}}">
+                                    ⬇ 下载招标文件（<span th:text="${tender.attachmentName}">文件</span>）
+                                </a>
+                                <span class="hint" th:if="${tender.attachmentPath == null}">暂未上传招标文件</span>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="card-head" style="border-top:1px solid var(--border)">
+                    <h3>公告正文</h3>
+                </div>
+                <div class="content-body" th:text="${tender.content} ?: '暂无正文内容'">正文</div>
+
+                <div th:if="${tender.status.name() == 'AWARDED' && tender.awardNotice != null}">
+                    <div class="card-head" style="border-top:1px solid var(--border)">
+                        <h3>中标公示</h3>
+                    </div>
+                    <div class="content-body" th:text="${tender.awardNotice}">公示内容</div>
+                </div>
+            </div>
+        </div>
+
+        <aside>
+            <div class="side-card">
+                <h3>投标时间</h3>
+                <div class="countdown"
+                     th:text="${tender.openForBid ? tender.deadlineHint : tender.status.label}">状态</div>
+                <div class="kv"><span>截止时间</span>
+                    <span th:text="${#temporals.format(tender.bidDeadline, 'MM-dd HH:mm')}">-</span>
+                </div>
+                <div class="kv"><span>已投标家数</span><span th:text="${activeBidCount}">0</span></div>
+
+                <!-- 供应商：可投标 -->
+                <th:block sec:authorize="hasRole('BIDDER')">
+                    <th:block th:if="${myBid == null}">
+                        <a class="btn btn-block btn-lg" style="margin-top:12px"
+                           th:if="${tender.openForBid}"
+                           th:href="@{'/bid/new/' + ${tender.id}}">我要投标</a>
+                        <p class="hint" th:unless="${tender.openForBid}" style="margin-top:12px">
+                            该项目当前不接受投标（<span th:text="${tender.status.label}">状态</span>）。
+                        </p>
+                    </th:block>
+                    <th:block th:if="${myBid != null}">
+                        <div class="note" style="margin-top:12px">
+                            您已提交投标，报价
+                            <b class="money"
+                               th:text="'¥' + ${#numbers.formatDecimal(myBid.amount, 1, 'COMMA', 2, 'POINT')}">0</b>
+                            元，状态：<b th:text="${myBid.status.label}">已提交</b>
+                        </div>
+                        <a class="btn btn-block btn-outline" th:href="@{/me/bids}">查看我的投标</a>
+                    </th:block>
+                </th:block>
+
+                <!-- 未登录 -->
+                <th:block sec:authorize="isAnonymous()">
+                    <a class="btn btn-block btn-lg" style="margin-top:12px"
+                       th:if="${tender.openForBid}" th:href="@{/login}">登录后投标</a>
+                    <p class="hint" style="margin-top:8px">
+                        还没有账号？<a th:href="@{/register}">立即注册供应商</a>
+                    </p>
+                </th:block>
+            </div>
+
+            <div class="side-card">
+                <h3>招标人信息</h3>
+                <div class="kv"><span>招标人</span><span th:text="${tender.purchaser}">单位</span></div>
+                <div class="kv"><span>代理机构</span><span th:text="${tender.agency} ?: '-'">-</span></div>
+                <div class="kv"><span>联系人</span><span th:text="${tender.contactPerson} ?: '-'">-</span></div>
+                <div class="kv"><span>联系电话</span><span th:text="${tender.contactPhone} ?: '-'">-</span></div>
+            </div>
+
+            <div class="side-card">
+                <h3>温馨提示</h3>
+                <p class="hint" style="line-height:1.9">
+                    请在投标截止时间前完成投标，逾期系统将自动关闭投标入口。<br>
+                    投标文件仅招标人可见，平台严格保密供应商报价信息。
+                </p>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

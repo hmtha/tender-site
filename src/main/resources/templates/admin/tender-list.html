@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('招标项目管理')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<div class="container">
+    <div class="admin-shell">
+        <aside th:replace="~{fragments/admin :: nav('tenders')}"></aside>
+
+        <main>
+            <div class="page-title" style="padding-top:0">
+                <h1>招标项目管理</h1>
+                <div class="crumb">发布公告、截止投标、评标定标全流程管理</div>
+            </div>
+
+            <div class="card">
+                <div class="card-body">
+                    <form action="/admin/tenders" method="get">
+                        <div class="form-grid"
+                             style="grid-template-columns:repeat(4, minmax(0,1fr)) auto; align-items:end">
+                            <div>
+                                <label for="keyword">关键词</label>
+                                <input type="text" id="keyword" name="keyword" th:value="${query.keyword}"
+                                       placeholder="项目名称 / 编号 / 招标人">
+                            </div>
+                            <div>
+                                <label for="category">类别</label>
+                                <select id="category" name="category">
+                                    <option value="">全部</option>
+                                    <option th:each="c : ${categories}" th:value="${c}" th:text="${c}"
+                                            th:selected="${c == query.category}">类别</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="region">地区</label>
+                                <select id="region" name="region">
+                                    <option value="">全部</option>
+                                    <option th:each="r : ${regions}" th:value="${r}" th:text="${r}"
+                                            th:selected="${r == query.region}">地区</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="status">状态</label>
+                                <select id="status" name="status">
+                                    <option value="">全部</option>
+                                    <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}"
+                                            th:selected="${s == query.status}">状态</option>
+                                </select>
+                            </div>
+                            <div class="btn-group">
+                                <button type="submit" class="btn">查询</button>
+                                <a class="btn btn-outline" th:href="@{/admin/tenders}">重置</a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2>项目列表</h2>
+                    <div class="btn-group">
+                        <span class="hint">共 <b th:text="${page.totalElements}">0</b> 条</span>
+                        <a class="btn btn-sm" th:href="@{/admin/tenders/new}">+ 发布新项目</a>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="data" th:if="${!page.content.isEmpty()}">
+                        <thead>
+                        <tr>
+                            <th>项目编号</th>
+                            <th>项目名称</th>
+                            <th>类别</th>
+                            <th>状态</th>
+                            <th class="num">预算（元）</th>
+                            <th>投标截止</th>
+                            <th style="min-width:230px">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="t : ${page.content}">
+                            <td th:text="${t.code}">编号</td>
+                            <td>
+                                <a th:href="@{'/admin/tenders/' + ${t.id} + '/edit'}" th:text="${t.title}">项目</a>
+                                <div class="hint" th:text="${t.purchaser}">招标人</div>
+                            </td>
+                            <td th:text="${t.category}">类别</td>
+                            <td>
+                                <span th:classappend="'badge badge-' + ${#strings.toLowerCase(t.status.name())}"
+                                      th:text="${t.status.label}">状态</span>
+                            </td>
+                            <td class="num"
+                                th:text="${t.budget != null ? #numbers.formatDecimal(t.budget, 1, 'COMMA', 2, 'POINT') : '-'}">-</td>
+                            <td th:text="${#temporals.format(t.bidDeadline, 'yyyy-MM-dd HH:mm')}">-</td>
+                            <td class="actions">
+                                <div class="btn-group">
+                                    <a class="btn btn-sm btn-outline"
+                                       th:href="@{'/tenders/' + ${t.id}}" target="_blank">预览</a>
+
+                                    <th:block th:if="${t.status.name() == 'DRAFT'}">
+                                        <form th:action="@{'/admin/tenders/' + ${t.id} + '/publish'}" method="post"
+                                              class="inline-form">
+                                            <button type="submit" class="btn btn-sm btn-success"
+                                                    onclick="return confirm('发布后公告将对所有供应商可见，确认发布？')">
+                                                发布公告
+                                            </button>
+                                        </form>
+                                    </th:block>
+
+                                    <th:block th:if="${t.status.name() == 'PUBLISHED'}">
+                                        <form th:action="@{'/admin/tenders/' + ${t.id} + '/close'}" method="post"
+                                              class="inline-form">
+                                            <button type="submit" class="btn btn-sm"
+                                                    onclick="return confirm('截止后供应商将无法再投标，确认截止？')">
+                                                截止投标
+                                            </button>
+                                        </form>
+                                    </th:block>
+
+                                    <th:block th:if="${t.status.name() == 'BIDDING_CLOSED'}">
+                                        <form th:action="@{'/admin/tenders/' + ${t.id} + '/evaluate'}" method="post"
+                                              class="inline-form">
+                                            <button type="submit" class="btn btn-sm btn-success">进入评标</button>
+                                        </form>
+                                    </th:block>
+
+                                    <a class="btn btn-sm"
+                                       th:if="${t.status.name() != 'DRAFT'}"
+                                       th:href="@{'/admin/tenders/' + ${t.id} + '/bids'}">投标/定标</a>
+
+                                    <form th:if="${!t.status.isFinal()}"
+                                          th:action="@{'/admin/tenders/' + ${t.id} + '/cancel'}" method="post"
+                                          class="inline-form">
+                                        <button type="submit" class="btn btn-sm btn-danger"
+                                                onclick="return confirm('取消后该项目所有投标将作废，确认取消？')">
+                                            取消
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                    <div class="empty" th:if="${page.content.isEmpty()}">
+                        <span class="big">📋</span>
+                        没有符合条件的项目
+                    </div>
+                </div>
+
+                <div class="pagination" th:if="${page.totalPages > 1}"
+                     th:with="s=${page.number - 2 lt 0 ? 0 : page.number - 2},
+                              e=${page.number + 2 ge page.totalPages ? page.totalPages - 1 : page.number + 2}">
+                    <a th:if="${page.hasPrevious()}"
+                       th:href="@{/admin/tenders(page=${page.number - 1}, keyword=${query.keyword}, category=${query.category}, region=${query.region}, status=${query.status})}">上一页</a>
+                    <span class="disabled" th:unless="${page.hasPrevious()}">上一页</span>
+                    <th:block th:each="i : ${#numbers.sequence(s, e)}">
+                        <a th:if="${i != page.number}"
+                           th:href="@{/admin/tenders(page=${i}, keyword=${query.keyword}, category=${query.category}, region=${query.region}, status=${query.status})}"
+                           th:text="${i + 1}">1</a>
+                        <span class="current" th:if="${i == page.number}" th:text="${i + 1}">1</span>
+                    </th:block>
+                    <a th:if="${page.hasNext()}"
+                       th:href="@{/admin/tenders(page=${page.number + 1}, keyword=${query.keyword}, category=${query.category}, region=${query.region}, status=${query.status})}">下一页</a>
+                    <span class="disabled" th:unless="${page.hasNext()}">下一页</span>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

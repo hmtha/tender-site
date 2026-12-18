@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('我的投标')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<div class="container">
+    <div class="page-title">
+        <h1>我的投标</h1>
+        <div class="crumb"><a th:href="@{/}">首页</a> / 我的投标</div>
+    </div>
+
+    <div class="card">
+        <div class="card-head">
+            <h2>投标记录</h2>
+            <span class="hint">共 <b th:text="${bids.size()}">0</b> 条</span>
+        </div>
+
+        <div class="table-wrap">
+            <table class="data" th:if="${!bids.isEmpty()}">
+                <thead>
+                <tr>
+                    <th>招标项目</th>
+                    <th>项目编号</th>
+                    <th class="num">我的报价（元）</th>
+                    <th class="num">工期（天）</th>
+                    <th>状态</th>
+                    <th>投标时间</th>
+                    <th>投标文件</th>
+                    <th>操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="b : ${bids}">
+                    <td>
+                        <a th:href="@{'/tenders/' + ${b.tender.id}}" th:text="${b.tender.title}">项目</a>
+                    </td>
+                    <td th:text="${b.tender.code}">编号</td>
+                    <td class="num money"
+                        th:text="${#numbers.formatDecimal(b.amount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                    <td class="num" th:text="${b.durationDays} ?: '-'">-</td>
+                    <td>
+                        <span th:classappend="'badge badge-' + ${#strings.toLowerCase(b.status.name())}"
+                              th:text="${b.status.label}">状态</span>
+                    </td>
+                    <td th:text="${#temporals.format(b.submittedAt, 'yyyy-MM-dd HH:mm')}">-</td>
+                    <td>
+                        <a th:if="${b.attachmentPath != null}" th:href="@{'/files/bid/' + ${b.id}}">下载</a>
+                        <span th:if="${b.attachmentPath == null}" class="hint">未上传</span>
+                    </td>
+                    <td class="actions">
+                        <div class="btn-group">
+                            <a class="btn btn-sm btn-outline" th:href="@{'/tenders/' + ${b.tender.id}}">查看公告</a>
+                            <form th:if="${b.withdrawable && b.tender.openForBid}"
+                                  th:action="@{'/me/bids/' + ${b.id} + '/withdraw'}" method="post"
+                                  style="display:inline;margin:0">
+                                <button type="submit" class="btn btn-sm btn-danger"
+                                        onclick="return confirm('撤回后需重新提交投标，确认撤回？')">撤回投标</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+            <div class="empty" th:if="${bids.isEmpty()}">
+                <span class="big">📝</span>
+                您还没有提交过投标，<a th:href="@{/tenders}">去看看有哪些招标项目 →</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

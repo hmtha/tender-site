@@ -1,0 +1,25 @@
+# 测试环境：内存 H2，不写入任何演示数据，上传目录隔离到 target/ 下
+spring:
+  datasource:
+    url: jdbc:h2:mem:tender-test;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+  h2:
+    console:
+      enabled: false
+
+app:
+  upload-dir: ./target/test-uploads
+  seed-enabled: false
+  deadline-scan-enabled: false
+
+logging:
+  level:
+    root: WARN
+    com.example.tender: INFO
+    org.hibernate.SQL: WARN

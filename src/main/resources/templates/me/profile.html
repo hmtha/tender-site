@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('个人中心')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<div class="container">
+    <div class="page-title">
+        <h1>个人中心</h1>
+        <div class="crumb"><a th:href="@{/}">首页</a> / 个人中心</div>
+    </div>
+
+    <div class="detail-grid">
+        <div>
+            <div class="card">
+                <div class="card-head">
+                    <h2>企业资料</h2>
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/me/profile}" method="post">
+                        <div class="form-grid">
+                            <div>
+                                <label for="username">登录账号</label>
+                                <input type="text" id="username" th:value="${currentUser.username}" disabled>
+                                <div class="hint">账号不可修改</div>
+                            </div>
+                            <div>
+                                <label for="role">账号角色</label>
+                                <input type="text" id="role" th:value="${currentUser.role.label}" disabled>
+                            </div>
+                            <div>
+                                <label for="realName">联系人</label>
+                                <input type="text" id="realName" name="realName" th:value="${currentUser.realName}">
+                            </div>
+                            <div>
+                                <label for="companyName">企业名称</label>
+                                <input type="text" id="companyName" name="companyName"
+                                       th:value="${currentUser.companyName}">
+                            </div>
+                            <div>
+                                <label for="email">电子邮箱</label>
+                                <input type="email" id="email" name="email" th:value="${currentUser.email}">
+                            </div>
+                            <div>
+                                <label for="phone">联系电话</label>
+                                <input type="text" id="phone" name="phone" th:value="${currentUser.phone}">
+                            </div>
+                        </div>
+                        <div class="form-actions" style="margin-top:18px">
+                            <button type="submit" class="btn">保存资料</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2>修改密码</h2>
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/me/password}" method="post">
+                        <div class="form-grid">
+                            <div class="full">
+                                <label for="oldPassword">原密码<span class="req">*</span></label>
+                                <input type="password" id="oldPassword" name="oldPassword" required>
+                            </div>
+                            <div>
+                                <label for="newPassword">新密码<span class="req">*</span></label>
+                                <input type="password" id="newPassword" name="newPassword" required minlength="6"
+                                       maxlength="32">
+                                <div class="hint">长度 6-32 位</div>
+                            </div>
+                            <div>
+                                <label for="confirmPassword">确认新密码<span class="req">*</span></label>
+                                <input type="password" id="confirmPassword" name="confirmPassword" required
+                                       minlength="6" maxlength="32">
+                            </div>
+                        </div>
+                        <div class="form-actions" style="margin-top:18px">
+                            <button type="submit" class="btn">修改密码</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <aside>
+            <div class="side-card">
+                <h3>账号信息</h3>
+                <div class="kv"><span>账号</span><span th:text="${currentUser.username}">-</span></div>
+                <div class="kv"><span>角色</span><span th:text="${currentUser.role.label}">-</span></div>
+                <div class="kv"><span>状态</span>
+                    <span th:text="${currentUser.enabled ? '正常' : '已停用'}">-</span>
+                </div>
+                <div class="kv"><span>注册时间</span>
+                    <span th:text="${currentUser.createdAt != null ? #temporals.format(currentUser.createdAt, 'yyyy-MM-dd') : '-'}">-</span>
+                </div>
+                <div class="kv"><span>最近登录</span>
+                    <span th:text="${currentUser.lastLoginAt != null ? #temporals.format(currentUser.lastLoginAt, 'yyyy-MM-dd HH:mm') : '-'}">-</span>
+                </div>
+            </div>
+
+            <div class="side-card">
+                <h3>快捷入口</h3>
+                <a class="btn btn-block btn-outline" style="margin-bottom:8px" th:href="@{/tenders}">浏览招标公告</a>
+                <a class="btn btn-block btn-outline" style="margin-bottom:8px" th:href="@{/me/bids}">我的投标</a>
+                <a class="btn btn-block btn-outline" th:href="@{/awards}">中标公示</a>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

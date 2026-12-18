@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<!--
+  公共片段：head / navbar / flash / footer
+  用法：<head th:replace="~{fragments/common :: head('页面标题')}"></head>
+-->
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' - 公共资源招标采购平台'">公共资源招标采购平台</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
+</head>
+<body>
+
+<!-- ============================== 导航 ============================== -->
+<header th:fragment="navbar">
+    <div class="topbar">
+        <div class="container">
+            <span>欢迎访问公共资源招标采购平台 · 依法招标 · 公开公平公正</span>
+            <span>
+                <a th:href="@{/tenders}">交易信息</a>
+                <span sec:authorize="isAnonymous()"> ｜ <a th:href="@{/login}">登录</a></span>
+            </span>
+        </div>
+    </div>
+    <div class="site-header">
+        <div class="container">
+            <a class="brand" th:href="@{/}">
+                <span class="brand-mark">招</span>
+                <span class="brand-text">
+                    <strong>公共资源招标采购平台</strong>
+                    <span>PUBLIC BIDDING &amp; PROCUREMENT</span>
+                </span>
+            </a>
+            <nav class="main-nav">
+                <a th:href="@{/}" th:classappend="${currentPath == '/'} ? 'active'">首页</a>
+                <a th:href="@{/tenders}" th:classappend="${#strings.startsWith(currentPath, '/tenders')} ? 'active'">招标公告</a>
+                <a th:href="@{/awards}" th:classappend="${currentPath == '/awards'} ? 'active'">中标公示</a>
+                <a sec:authorize="hasRole('BIDDER')" th:href="@{/me/bids}"
+                   th:classappend="${#strings.startsWith(currentPath, '/me/bids')} ? 'active'">我的投标</a>
+                <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin}"
+                   th:classappend="${#strings.startsWith(currentPath, '/admin')} ? 'active'">后台管理</a>
+            </nav>
+            <div class="user-area">
+                <th:block sec:authorize="isAuthenticated()">
+                    <span class="who" th:text="'您好，' + ${currentUser != null ? currentUser.displayName : ''}">您好</span>
+                    <a class="btn btn-light btn-sm" th:href="@{/me/profile}">个人中心</a>
+                    <form th:action="@{/logout}" method="post" style="display:inline;margin:0">
+                        <button type="submit" class="btn btn-light btn-sm">退出登录</button>
+                    </form>
+                </th:block>
+                <th:block sec:authorize="isAnonymous()">
+                    <a class="btn btn-light btn-sm" th:href="@{/login}">登录</a>
+                    <a class="btn btn-light btn-sm" th:href="@{/register}">供应商注册</a>
+                </th:block>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- ============================== 提示消息 ============================== -->
+<div th:fragment="flash" class="container" style="padding-top:16px">
+    <div class="alert alert-success" th:if="${success}" th:text="${success}">操作成功</div>
+    <div class="alert alert-error" th:if="${error}" th:text="${error}">操作失败</div>
+    <div class="alert alert-warning" th:if="${warning}" th:text="${warning}">请注意</div>
+</div>
+
+<!-- ============================== 页脚 ============================== -->
+<footer th:fragment="footer" class="site-footer">
+    <div class="container">
+        <div>
+            <strong style="color:#fff">公共资源招标采购平台</strong><br>
+            招标投标监督电话：010-8888-0000 ｜ 技术支持：support@example.com
+        </div>
+        <div>
+            © <span th:text="${currentYear}">2026</span> 公共资源交易中心 版权所有<br>
+            本站为演示系统，数据仅供测试使用
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>

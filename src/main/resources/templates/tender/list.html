@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('招标公告')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<div class="container">
+    <div class="page-title">
+        <h1>招标公告</h1>
+        <div class="crumb"><a th:href="@{/}">首页</a> / 招标公告</div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <form action="/tenders" method="get">
+                <div class="form-grid" style="grid-template-columns:repeat(4, minmax(0,1fr)) auto; align-items:end">
+                    <div>
+                        <label for="keyword">关键词</label>
+                        <input type="text" id="keyword" name="keyword" th:value="${query.keyword}"
+                               placeholder="项目名称 / 编号 / 招标人">
+                    </div>
+                    <div>
+                        <label for="category">项目类别</label>
+                        <select id="category" name="category">
+                            <option value="">全部</option>
+                            <option th:each="c : ${categories}" th:value="${c}" th:text="${c}"
+                                    th:selected="${c == query.category}">类别</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="region">地区</label>
+                        <select id="region" name="region">
+                            <option value="">全部</option>
+                            <option th:each="r : ${regions}" th:value="${r}" th:text="${r}"
+                                    th:selected="${r == query.region}">地区</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="status">公告状态</label>
+                        <select id="status" name="status">
+                            <option value="">全部</option>
+                            <option value="PUBLISHED" th:selected="${query.status?.name() == 'PUBLISHED'}">招标中</option>
+                            <option value="BIDDING_CLOSED" th:selected="${query.status?.name() == 'BIDDING_CLOSED'}">已截止</option>
+                            <option value="EVALUATING" th:selected="${query.status?.name() == 'EVALUATING'}">评标中</option>
+                            <option value="AWARDED" th:selected="${query.status?.name() == 'AWARDED'}">已定标</option>
+                        </select>
+                    </div>
+                    <div class="btn-group">
+                        <button type="submit" class="btn">查询</button>
+                        <a class="btn btn-outline" th:href="@{/tenders}">重置</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head">
+            <h2>公告列表</h2>
+            <span class="hint">共 <b th:text="${page.totalElements}">0</b> 条记录，第
+                <b th:text="${page.number + 1}">1</b> / <b th:text="${page.totalPages}">1</b> 页</span>
+        </div>
+
+        <ul class="tender-list" th:if="${!page.content.isEmpty()}">
+            <li class="tender-item" th:each="t : ${page.content}">
+                <h3><a th:href="@{'/tenders/' + ${t.id}}" th:text="${t.title}">项目名称</a></h3>
+                <div class="tender-meta">
+                    <span th:classappend="'badge badge-' + ${#strings.toLowerCase(t.status.name())}"
+                          th:text="${t.status.label}">状态</span>
+                    <span>编号：<b th:text="${t.code}">ZB-2026-0001</b></span>
+                    <span>类别：<b th:text="${t.category}">工程</b></span>
+                    <span>地区：<b th:text="${t.region} ?: '不限'">地区</b></span>
+                    <span>招标人：<b th:text="${t.purchaser}">单位</b></span>
+                    <span th:if="${t.budget != null}">预算：<b class="money"
+                            th:text="'¥' + ${#numbers.formatDecimal(t.budget, 1, 'COMMA', 2, 'POINT')}">0</b></span>
+                    <span>投标截止：<b th:text="${#temporals.format(t.bidDeadline, 'yyyy-MM-dd HH:mm')}">-</b></span>
+                    <span th:if="${t.status.name() == 'PUBLISHED'}"
+                          th:text="${t.deadlineHint}" style="color:#c8102e">剩余</span>
+                </div>
+                <p class="tender-summary" th:text="${t.summary}">摘要</p>
+            </li>
+        </ul>
+
+        <div class="empty" th:if="${page.content.isEmpty()}">
+            <span class="big">🔍</span>
+            没有找到符合条件的招标公告，请调整查询条件
+        </div>
+
+        <div class="pagination" th:if="${page.totalPages > 1}"
+             th:with="s=${page.number - 2 lt 0 ? 0 : page.number - 2},
+                      e=${page.number + 2 ge page.totalPages ? page.totalPages - 1 : page.number + 2}">
+            <a th:if="${page.hasPrevious()}"
+               th:href="@{/tenders(page=${page.number - 1}, keyword=${query.keyword}, category=${query.category}, region=${query.region}, status=${query.status})}">上一页</a>
+            <span class="disabled" th:unless="${page.hasPrevious()}">上一页</span>
+
+            <th:block th:each="i : ${#numbers.sequence(s, e)}">
+                <a th:if="${i != page.number}"
+                   th:href="@{/tenders(page=${i}, keyword=${query.keyword}, category=${query.category}, region=${query.region}, status=${query.status})}"
+                   th:text="${i + 1}">1</a>
+                <span class="current" th:if="${i == page.number}" th:text="${i + 1}">1</span>
+            </th:block>
+
+            <a th:if="${page.hasNext()}"
+               th:href="@{/tenders(page=${page.number + 1}, keyword=${query.keyword}, category=${query.category}, region=${query.region}, status=${query.status})}">下一页</a>
+            <span class="disabled" th:unless="${page.hasNext()}">下一页</span>
+
+            <span class="info">共 <b th:text="${page.totalElements}">0</b> 条</span>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

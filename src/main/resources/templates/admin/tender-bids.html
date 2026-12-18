@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('投标与定标')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<div class="container">
+    <div class="admin-shell">
+        <aside th:replace="~{fragments/admin :: nav('tenders')}"></aside>
+
+        <main>
+            <div class="page-title" style="padding-top:0">
+                <h1>投标评审与定标</h1>
+                <div class="crumb">
+                    <a th:href="@{/admin/tenders}">招标项目管理</a> /
+                    <a th:href="@{'/admin/tenders/' + ${tender.id} + '/edit'}">编辑项目</a> / 投标与定标
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2 th:text="${tender.title}">项目名称</h2>
+                    <div class="btn-group">
+                        <span th:classappend="'badge badge-' + ${#strings.toLowerCase(tender.status.name())}"
+                              th:text="${tender.status.label}">状态</span>
+                        <span class="tag" th:text="${tender.code}">编号</span>
+                    </div>
+                </div>
+                <div class="card-body" style="padding-top:14px">
+                    <table class="meta-table">
+                        <tr>
+                            <th>招标人</th>
+                            <td th:text="${tender.purchaser}">单位</td>
+                            <th>预算金额</th>
+                            <td class="money"
+                                th:text="${tender.budget != null ? '¥' + #numbers.formatDecimal(tender.budget, 1, 'COMMA', 2, 'POINT') : '-'}">-</td>
+                        </tr>
+                        <tr>
+                            <th>投标截止</th>
+                            <td th:text="${#temporals.format(tender.bidDeadline, 'yyyy-MM-dd HH:mm')}">-</td>
+                            <th>最低有效报价</th>
+                            <td class="money"
+                                th:text="${lowestAmount != null ? '¥' + #numbers.formatDecimal(lowestAmount, 1, 'COMMA', 2, 'POINT') : '暂无'}">-</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2>投标一览</h2>
+                    <span class="hint">共 <b th:text="${bids.size()}">0</b> 家供应商投标</span>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="data" th:if="${!bids.isEmpty()}">
+                        <thead>
+                        <tr>
+                            <th>供应商</th>
+                            <th class="num">投标报价（元）</th>
+                            <th class="num">工期/交货期</th>
+                            <th>联系人</th>
+                            <th>投标文件</th>
+                            <th>状态</th>
+                            <th class="num">评分</th>
+                            <th style="min-width:260px">评标录入</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="b : ${bids}">
+                            <td>
+                                <b th:text="${b.supplier.displayName}">供应商</b>
+                                <div class="hint" th:text="${b.supplier.username}">账号</div>
+                            </td>
+                            <td class="num money"
+                                th:text="${#numbers.formatDecimal(b.amount, 1, 'COMMA', 2, 'POINT')}">0</td>
+                            <td class="num" th:text="${b.durationDays != null ? b.durationDays + ' 天' : '-'}">-</td>
+                            <td>
+                                <span th:text="${b.contactPerson} ?: '-'">-</span>
+                                <div class="hint" th:text="${b.contactPhone} ?: ''">-</div>
+                            </td>
+                            <td>
+                                <a th:if="${b.attachmentPath != null}" th:href="@{'/files/bid/' + ${b.id}}">下载</a>
+                                <span th:if="${b.attachmentPath == null}" class="hint">未上传</span>
+                            </td>
+                            <td>
+                                <span th:classappend="'badge badge-' + ${#strings.toLowerCase(b.status.name())}"
+                                      th:text="${b.status.label}">状态</span>
+                            </td>
+                            <td class="num" th:text="${b.score != null ? b.score : '-'}">-</td>
+                            <td>
+                                <form th:action="@{'/admin/bids/' + ${b.id} + '/remark'}" method="post"
+                                      class="inline-form" style="flex-wrap:wrap">
+                                    <input type="hidden" name="tenderId" th:value="${tender.id}">
+                                    <input type="number" name="score" min="0" max="100" style="width:74px"
+                                           th:value="${b.score}" placeholder="评分">
+                                    <input type="text" name="remark" style="width:150px"
+                                           th:value="${b.remark}" placeholder="评标备注">
+                                    <button type="submit" class="btn btn-sm btn-outline">保存</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                    <div class="empty" th:if="${bids.isEmpty()}">
+                        <span class="big">📭</span>
+                        该项目还没有收到任何投标
+                    </div>
+                </div>
+            </div>
+
+            <!-- 定标 -->
+            <div class="card" th:if="${tender.status.name() == 'AWARDED'}">
+                <div class="card-head">
+                    <h2>中标结果</h2>
+                    <span class="hint" th:text="${tender.awardTime != null ? '定标时间：' + #temporals.format(tender.awardTime, 'yyyy-MM-dd HH:mm') : ''}"></span>
+                </div>
+                <div class="card-body">
+                    <p th:if="${winner != null}">
+                        中标供应商：<b th:text="${winner.supplier.displayName}">-</b>，
+                        中标金额：<b class="money"
+                                th:text="'¥' + ${#numbers.formatDecimal(winner.amount, 1, 'COMMA', 2, 'POINT')}">0</b> 元
+                    </p>
+                    <div class="content-body" style="padding:0" th:text="${tender.awardNotice}">公示内容</div>
+                    <div class="btn-group" style="margin-top:14px">
+                        <a class="btn btn-outline" th:href="@{'/tenders/' + ${tender.id}}" target="_blank">
+                            查看前台中标公示
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" th:if="${tender.status.name() != 'AWARDED' && tender.status.name() != 'CANCELLED'}">
+                <div class="card-head">
+                    <h2>定标</h2>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning" th:if="${tender.status.name() == 'PUBLISHED'}">
+                        该项目仍在“招标中”，供应商还可以继续投标。建议先“截止投标”再定标，以保证评标公平。
+                    </div>
+                    <div class="alert alert-warning" th:if="${bids.isEmpty()}">
+                        暂无投标记录，无法定标。
+                    </div>
+
+                    <form th:if="${!bids.isEmpty()}" th:action="@{'/admin/tenders/' + ${tender.id} + '/award'}"
+                          method="post">
+                        <div class="form-grid">
+                            <div class="full">
+                                <label for="bidId">选择中标供应商<span class="req">*</span></label>
+                                <select id="bidId" name="bidId" required>
+                                    <option value="">请选择中标供应商</option>
+                                    <option th:each="b : ${bids}" th:value="${b.id}"
+                                            th:disabled="${b.status.name() == 'WITHDRAWN'}"
+                                            th:text="${b.supplier.displayName + ' — 报价 ¥' + #numbers.formatDecimal(b.amount, 1, 'COMMA', 2, 'POINT') + '（' + b.status.label + '）'}">供应商</option>
+                                </select>
+                                <div class="hint">已撤回的投标不可被选为中标供应商</div>
+                            </div>
+                            <div class="full">
+                                <label for="awardNotice">中标公示正文</label>
+                                <textarea id="awardNotice" name="awardNotice" rows="6"
+                                          placeholder="留空则由系统自动生成标准中标公示文本"></textarea>
+                            </div>
+                        </div>
+                        <div class="form-actions" style="margin-top:18px">
+                            <button type="submit" class="btn btn-lg btn-success"
+                                    onclick="return confirm('定标后其余投标将自动置为未中标，且不可再次定标，确认？')">
+                                确认定标并发布中标公示
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

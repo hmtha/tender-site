@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('在线投标')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<div class="container">
+    <div class="page-title">
+        <h1>在线投标</h1>
+        <div class="crumb">
+            <a th:href="@{/}">首页</a> /
+            <a th:href="@{/tenders}">招标公告</a> /
+            <a th:href="@{'/tenders/' + ${tender.id}}">公告详情</a> / 提交投标
+        </div>
+    </div>
+
+    <div class="detail-grid">
+        <div>
+            <div class="card">
+                <div class="card-head">
+                    <h2>投标信息填报</h2>
+                    <span class="tag" th:text="${tender.code}">ZB-2026-0001</span>
+                </div>
+                <div class="card-body">
+                    <div class="note" th:if="${existing != null}">
+                        您此前已撤回本项目的投标，本次提交将覆盖原投标内容。
+                    </div>
+
+                    <form th:action="@{'/bid/' + ${tender.id}}" method="post"
+                          enctype="multipart/form-data" th:object="${bidForm}">
+                        <div class="alert alert-error" th:if="${#fields.hasAnyErrors()}">
+                            <b>请检查以下问题：</b>
+                            <ul>
+                                <li th:each="e : ${#fields.allErrors()}" th:text="${e}">错误</li>
+                            </ul>
+                        </div>
+
+                        <div class="form-grid">
+                            <div>
+                                <label for="amount">投标报价（元）<span class="req">*</span></label>
+                                <input type="number" id="amount" th:field="*{amount}" step="0.01" min="0.01"
+                                       th:classappend="${#fields.hasErrors('amount')} ? 'is-invalid'"
+                                       placeholder="请输入含税总报价">
+                                <span class="field-error" th:if="${#fields.hasErrors('amount')}"
+                                      th:errors="*{amount}">错误</span>
+                                <div class="hint" th:if="${tender.budget != null}">
+                                    招标控制价：<span class="money"
+                                        th:text="'¥' + ${#numbers.formatDecimal(tender.budget, 1, 'COMMA', 2, 'POINT')}">0</span>
+                                    元，超过控制价的报价可能被否决
+                                </div>
+                            </div>
+                            <div>
+                                <label for="durationDays">工期 / 交货期（天）</label>
+                                <input type="number" id="durationDays" th:field="*{durationDays}" min="1" max="3650"
+                                       th:classappend="${#fields.hasErrors('durationDays')} ? 'is-invalid'"
+                                       placeholder="例如 90">
+                                <span class="field-error" th:if="${#fields.hasErrors('durationDays')}"
+                                      th:errors="*{durationDays}">错误</span>
+                            </div>
+                            <div>
+                                <label for="contactPerson">项目联系人<span class="req">*</span></label>
+                                <input type="text" id="contactPerson" th:field="*{contactPerson}"
+                                       th:classappend="${#fields.hasErrors('contactPerson')} ? 'is-invalid'">
+                                <span class="field-error" th:if="${#fields.hasErrors('contactPerson')}"
+                                      th:errors="*{contactPerson}">错误</span>
+                            </div>
+                            <div>
+                                <label for="contactPhone">联系电话</label>
+                                <input type="text" id="contactPhone" th:field="*{contactPhone}"
+                                       th:classappend="${#fields.hasErrors('contactPhone')} ? 'is-invalid'">
+                                <span class="field-error" th:if="${#fields.hasErrors('contactPhone')}"
+                                      th:errors="*{contactPhone}">错误</span>
+                            </div>
+                            <div class="full">
+                                <label for="techSpec">技术方案与投标承诺</label>
+                                <textarea id="techSpec" th:field="*{techSpec}" rows="8"
+                                          placeholder="请简述技术方案、服务承诺、业绩情况等（不超过 5000 字）"></textarea>
+                                <span class="field-error" th:if="${#fields.hasErrors('techSpec')}"
+                                      th:errors="*{techSpec}">错误</span>
+                            </div>
+                            <div class="full">
+                                <label for="attachment">投标文件</label>
+                                <input type="file" id="attachment" th:field="*{attachment}">
+                                <div class="hint">
+                                    支持 pdf / doc / docx / xls / xlsx / zip / rar / jpg / png，单个文件不超过 20MB。
+                                    投标文件仅招标人可见。
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions" style="margin-top:22px">
+                            <button type="submit" class="btn btn-lg"
+                                    onclick="return confirm('投标报价一经提交不可直接修改，确认提交投标？')">
+                                确认提交投标
+                            </button>
+                            <a class="btn btn-outline btn-lg" th:href="@{'/tenders/' + ${tender.id}}">返回公告</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <aside>
+            <div class="side-card">
+                <h3>项目信息</h3>
+                <div class="kv"><span>项目名称</span><span th:text="${tender.title}">项目</span></div>
+                <div class="kv"><span>项目编号</span><span th:text="${tender.code}">编号</span></div>
+                <div class="kv"><span>招标人</span><span th:text="${tender.purchaser}">单位</span></div>
+                <div class="kv"><span>投标截止</span>
+                    <span th:text="${#temporals.format(tender.bidDeadline, 'yyyy-MM-dd HH:mm')}">-</span>
+                </div>
+                <div class="countdown" style="margin-top:12px" th:text="${tender.deadlineHint}">剩余</div>
+            </div>
+
+            <div class="side-card">
+                <h3>投标须知</h3>
+                <p class="hint" style="line-height:1.9">
+                    1. 报价须为含税总价，币种为人民币。<br>
+                    2. 投标文件应为加盖公章的正式文件扫描件。<br>
+                    3. 提交后如需修改，请先在“我的投标”中撤回，再重新提交。<br>
+                    4. 投标截止后系统自动关闭，无法再提交或撤回。
+                </p>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

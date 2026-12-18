@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('供应商账号管理')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<div class="container">
+    <div class="admin-shell">
+        <aside th:replace="~{fragments/admin :: nav('users')}"></aside>
+
+        <main>
+            <div class="page-title" style="padding-top:0">
+                <h1>供应商账号管理</h1>
+                <div class="crumb">查看注册信息、启用或停用账号、重置密码</div>
+            </div>
+
+            <div class="card">
+                <div class="card-body">
+                    <form action="/admin/users" method="get">
+                        <div class="form-grid" style="grid-template-columns:minmax(0,1fr) auto; align-items:end">
+                            <div>
+                                <label for="keyword">关键词</label>
+                                <input type="text" id="keyword" name="keyword" th:value="${keyword}"
+                                       placeholder="账号 / 企业名称 / 联系人">
+                            </div>
+                            <div class="btn-group">
+                                <button type="submit" class="btn">查询</button>
+                                <a class="btn btn-outline" th:href="@{/admin/users}">重置</a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2>账号列表</h2>
+                    <span class="hint">共 <b th:text="${page.totalElements}">0</b> 个账号</span>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="data" th:if="${!page.content.isEmpty()}">
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>登录账号</th>
+                            <th>企业名称 / 联系人</th>
+                            <th>角色</th>
+                            <th>联系方式</th>
+                            <th>注册时间</th>
+                            <th>最近登录</th>
+                            <th>状态</th>
+                            <th style="min-width:210px">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="u : ${page.content}">
+                            <td th:text="${u.id}">1</td>
+                            <td><b th:text="${u.username}">账号</b></td>
+                            <td>
+                                <span th:text="${u.companyName} ?: '-'">企业</span>
+                                <div class="hint" th:text="${u.realName}">联系人</div>
+                            </td>
+                            <td>
+                                <span class="tag" th:text="${u.role.label}">角色</span>
+                            </td>
+                            <td>
+                                <div th:text="${u.phone} ?: '-'">-</div>
+                                <div class="hint" th:text="${u.email} ?: ''">-</div>
+                            </td>
+                            <td th:text="${u.createdAt != null ? #temporals.format(u.createdAt, 'yyyy-MM-dd') : '-'}">-</td>
+                            <td th:text="${u.lastLoginAt != null ? #temporals.format(u.lastLoginAt, 'MM-dd HH:mm') : '从未登录'}">-</td>
+                            <td>
+                                <span class="badge" th:classappend="${u.enabled} ? 'badge-published' : 'badge-cancelled'"
+                                      th:text="${u.enabled ? '正常' : '已停用'}">正常</span>
+                            </td>
+                            <td class="actions">
+                                <div class="btn-group">
+                                    <form th:action="@{'/admin/users/' + ${u.id} + '/toggle'}" method="post"
+                                          class="inline-form">
+                                        <input type="hidden" name="enabled" th:value="${!u.enabled}">
+                                        <button type="submit" class="btn btn-sm"
+                                                th:classappend="${u.enabled} ? 'btn-danger' : 'btn-success'"
+                                                onclick="return confirm('确认修改该账号的启用状态？')"
+                                                th:text="${u.enabled ? '停用账号' : '启用账号'}">停用</button>
+                                    </form>
+                                    <form th:action="@{'/admin/users/' + ${u.id} + '/reset-password'}" method="post"
+                                          class="inline-form">
+                                        <input type="text" name="newPassword" placeholder="新密码(6-32位)"
+                                               minlength="6" maxlength="32" style="width:130px" required>
+                                        <button type="submit" class="btn btn-sm btn-outline"
+                                                onclick="return confirm('确认重置该账号密码？')">重置</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                    <div class="empty" th:if="${page.content.isEmpty()}">
+                        <span class="big">👥</span>
+                        没有符合条件的账号
+                    </div>
+                </div>
+
+                <div class="pagination" th:if="${page.totalPages > 1}"
+                     th:with="s=${page.number - 2 lt 0 ? 0 : page.number - 2},
+                              e=${page.number + 2 ge page.totalPages ? page.totalPages - 1 : page.number + 2}">
+                    <a th:if="${page.hasPrevious()}"
+                       th:href="@{/admin/users(page=${page.number - 1}, keyword=${keyword})}">上一页</a>
+                    <span class="disabled" th:unless="${page.hasPrevious()}">上一页</span>
+                    <th:block th:each="i : ${#numbers.sequence(s, e)}">
+                        <a th:if="${i != page.number}"
+                           th:href="@{/admin/users(page=${i}, keyword=${keyword})}" th:text="${i + 1}">1</a>
+                        <span class="current" th:if="${i == page.number}" th:text="${i + 1}">1</span>
+                    </th:block>
+                    <a th:if="${page.hasNext()}"
+                       th:href="@{/admin/users(page=${page.number + 1}, keyword=${keyword})}">下一页</a>
+                    <span class="disabled" th:unless="${page.hasNext()}">下一页</span>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

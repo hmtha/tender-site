@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('后台管理')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<div class="container">
+    <div class="admin-shell">
+        <aside th:replace="~{fragments/admin :: nav('dashboard')}"></aside>
+
+        <main>
+            <div class="page-title" style="padding-top:0">
+                <h1>数据概览</h1>
+                <div class="crumb">招标项目管理后台</div>
+            </div>
+
+            <div class="stat-grid">
+                <div class="stat-card">
+                    <div class="label">累计招标项目</div>
+                    <div class="value" th:text="${stats.totalTenders}">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">招标中</div>
+                    <div class="value" th:text="${stats.openTenders}">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">已截止待评标</div>
+                    <div class="value" th:text="${stats.closedTenders}">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">已定标</div>
+                    <div class="value" th:text="${stats.awardedTenders}">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">草稿</div>
+                    <div class="value" th:text="${stats.draftTenders}">0</div>
+                </div>
+                <div class="stat-card accent">
+                    <div class="label">累计投标数</div>
+                    <div class="value" th:text="${stats.totalBids}">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">有效投标数</div>
+                    <div class="value" th:text="${stats.activeBids}">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">入驻供应商</div>
+                    <div class="value" th:text="${stats.supplierCount}">0</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2>待办：待开标 / 评标项目</h2>
+                    <a th:href="@{/admin/tenders}">全部项目 →</a>
+                </div>
+                <div class="table-wrap">
+                    <table class="data" th:if="${!pending.isEmpty()}">
+                        <thead>
+                        <tr>
+                            <th>项目编号</th>
+                            <th>项目名称</th>
+                            <th>状态</th>
+                            <th>投标截止</th>
+                            <th>操作</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="t : ${pending}">
+                            <td th:text="${t.code}">编号</td>
+                            <td><a th:href="@{'/admin/tenders/' + ${t.id} + '/bids'}" th:text="${t.title}">项目</a></td>
+                            <td><span th:classappend="'badge badge-' + ${#strings.toLowerCase(t.status.name())}"
+                                      th:text="${t.status.label}">状态</span></td>
+                            <td th:text="${#temporals.format(t.bidDeadline, 'yyyy-MM-dd HH:mm')}">-</td>
+                            <td><a class="btn btn-sm" th:href="@{'/admin/tenders/' + ${t.id} + '/bids'}">进入评标</a></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                    <div class="empty" th:if="${pending.isEmpty()}">
+                        <span class="big">✅</span>
+                        当前没有待评标项目
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2>最近更新的项目</h2>
+                    <a th:href="@{/admin/tenders/new}">+ 发布新项目</a>
+                </div>
+                <div class="table-wrap">
+                    <table class="data" th:if="${!recentTenders.isEmpty()}">
+                        <thead>
+                        <tr>
+                            <th>项目编号</th>
+                            <th>项目名称</th>
+                            <th>类别</th>
+                            <th>状态</th>
+                            <th class="num">预算（元）</th>
+                            <th>投标截止</th>
+                            <th>操作</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="t : ${recentTenders}">
+                            <td th:text="${t.code}">编号</td>
+                            <td><a th:href="@{'/tenders/' + ${t.id}}" th:text="${t.title}">项目</a></td>
+                            <td th:text="${t.category}">类别</td>
+                            <td><span th:classappend="'badge badge-' + ${#strings.toLowerCase(t.status.name())}"
+                                      th:text="${t.status.label}">状态</span></td>
+                            <td class="num"
+                                th:text="${t.budget != null ? #numbers.formatDecimal(t.budget, 1, 'COMMA', 2, 'POINT') : '-'}">-</td>
+                            <td th:text="${#temporals.format(t.bidDeadline, 'yyyy-MM-dd HH:mm')}">-</td>
+                            <td class="actions">
+                                <a class="btn btn-sm btn-outline"
+                                   th:href="@{'/admin/tenders/' + ${t.id} + '/edit'}">管理</a>
+                                <a class="btn btn-sm" th:href="@{'/admin/tenders/' + ${t.id} + '/bids'}">投标</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                    <div class="empty" th:if="${recentTenders.isEmpty()}">
+                        <span class="big">📋</span>
+                        还没有招标项目，<a th:href="@{/admin/tenders/new}">立即发布第一个项目 →</a>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

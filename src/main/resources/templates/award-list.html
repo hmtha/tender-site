@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('中标公示')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<div class="container">
+    <div class="page-title">
+        <h1>中标公示</h1>
+        <div class="crumb"><a th:href="@{/}">首页</a> / 中标公示</div>
+    </div>
+
+    <div class="card">
+        <div class="card-head">
+            <h2>中标结果公告</h2>
+            <span class="hint">共 <b th:text="${page.totalElements}">0</b> 条</span>
+        </div>
+
+        <div class="table-wrap">
+            <table class="data" th:if="${!awards.isEmpty()}">
+                <thead>
+                <tr>
+                    <th style="width:60px">序号</th>
+                    <th>项目名称</th>
+                    <th>项目编号</th>
+                    <th>中标供应商</th>
+                    <th class="num">中标金额（元）</th>
+                    <th>公示日期</th>
+                    <th>操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="a, st : ${awards}">
+                    <td th:text="${page.number * page.size + st.count}">1</td>
+                    <td><a th:href="@{'/tenders/' + ${a.tender.id}}" th:text="${a.tender.title}">项目</a></td>
+                    <td th:text="${a.tender.code}">ZB-2026-0001</td>
+                    <td th:text="${a.winnerName()}">供应商</td>
+                    <td class="num money"
+                        th:text="${a.winnerAmount() != null ? #numbers.formatDecimal(a.winnerAmount(), 1, 'COMMA', 2, 'POINT') : '-'}">0</td>
+                    <td th:text="${a.tender.awardTime != null ? #temporals.format(a.tender.awardTime, 'yyyy-MM-dd') : '-'}">-</td>
+                    <td><a th:href="@{'/tenders/' + ${a.tender.id}}">查看公告</a></td>
+                </tr>
+                </tbody>
+            </table>
+            <div class="empty" th:if="${awards.isEmpty()}">
+                <span class="big">📄</span>
+                暂无中标公示信息
+            </div>
+        </div>
+
+        <div class="pagination" th:if="${page.totalPages > 1}"
+             th:with="s=${page.number - 2 lt 0 ? 0 : page.number - 2},
+                      e=${page.number + 2 ge page.totalPages ? page.totalPages - 1 : page.number + 2}">
+            <a th:if="${page.hasPrevious()}" th:href="@{/awards(page=${page.number - 1})}">上一页</a>
+            <span class="disabled" th:unless="${page.hasPrevious()}">上一页</span>
+            <th:block th:each="i : ${#numbers.sequence(s, e)}">
+                <a th:if="${i != page.number}" th:href="@{/awards(page=${i})}" th:text="${i + 1}">1</a>
+                <span class="current" th:if="${i == page.number}" th:text="${i + 1}">1</span>
+            </th:block>
+            <a th:if="${page.hasNext()}" th:href="@{/awards(page=${page.number + 1})}">下一页</a>
+            <span class="disabled" th:unless="${page.hasNext()}">下一页</span>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

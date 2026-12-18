@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('供应商注册')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar}"></header>
+
+<div class="auth-wrap">
+    <div class="auth-card wide">
+        <h1>投标供应商注册</h1>
+        <p class="sub">注册后即可浏览招标公告并在线投标</p>
+
+        <form th:action="@{/register}" method="post" th:object="${registerForm}">
+            <div class="alert alert-error" th:if="${#fields.hasAnyErrors()}">
+                <b>请检查以下问题：</b>
+                <ul>
+                    <li th:each="e : ${#fields.allErrors()}" th:text="${e}">错误</li>
+                </ul>
+            </div>
+
+            <div class="form-grid">
+                <div>
+                    <label for="username">登录账号<span class="req">*</span></label>
+                    <input type="text" id="username" th:field="*{username}"
+                           th:classappend="${#fields.hasErrors('username')} ? 'is-invalid'"
+                           placeholder="字母开头，4-20 位字母/数字/下划线">
+                    <span class="field-error" th:if="${#fields.hasErrors('username')}"
+                          th:errors="*{username}">错误</span>
+                </div>
+                <div>
+                    <label for="realName">联系人<span class="req">*</span></label>
+                    <input type="text" id="realName" th:field="*{realName}"
+                           th:classappend="${#fields.hasErrors('realName')} ? 'is-invalid'"
+                           placeholder="请输入联系人姓名">
+                    <span class="field-error" th:if="${#fields.hasErrors('realName')}"
+                          th:errors="*{realName}">错误</span>
+                </div>
+                <div class="full">
+                    <label for="companyName">企业名称<span class="req">*</span></label>
+                    <input type="text" id="companyName" th:field="*{companyName}"
+                           th:classappend="${#fields.hasErrors('companyName')} ? 'is-invalid'"
+                           placeholder="请输入营业执照上的企业全称">
+                    <span class="field-error" th:if="${#fields.hasErrors('companyName')}"
+                          th:errors="*{companyName}">错误</span>
+                </div>
+                <div>
+                    <label for="password">登录密码<span class="req">*</span></label>
+                    <input type="password" id="password" th:field="*{password}"
+                           th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'"
+                           placeholder="6-32 位">
+                    <span class="field-error" th:if="${#fields.hasErrors('password')}"
+                          th:errors="*{password}">错误</span>
+                </div>
+                <div>
+                    <label for="confirmPassword">确认密码<span class="req">*</span></label>
+                    <input type="password" id="confirmPassword" th:field="*{confirmPassword}"
+                           placeholder="再次输入密码">
+                </div>
+                <div>
+                    <label for="email">电子邮箱</label>
+                    <input type="email" id="email" th:field="*{email}"
+                           th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'"
+                           placeholder="用于接收中标通知（选填）">
+                    <span class="field-error" th:if="${#fields.hasErrors('email')}"
+                          th:errors="*{email}">错误</span>
+                </div>
+                <div>
+                    <label for="phone">联系电话</label>
+                    <input type="text" id="phone" th:field="*{phone}"
+                           th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid'"
+                           placeholder="手机号或固定电话（选填）">
+                    <span class="field-error" th:if="${#fields.hasErrors('phone')}"
+                          th:errors="*{phone}">错误</span>
+                </div>
+            </div>
+
+            <div class="form-actions" style="margin-top:20px">
+                <button type="submit" class="btn btn-lg">提交注册</button>
+                <a class="btn btn-outline btn-lg" th:href="@{/login}">已有账号，去登录</a>
+            </div>
+        </form>
+
+        <div class="auth-foot">
+            注册即表示同意平台《供应商注册协议》与《诚信投标承诺书》
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

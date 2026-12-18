@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('404 页面不存在')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar}"></header>
+
+<div class="container">
+    <div class="auth-wrap">
+        <div class="auth-card" style="text-align:center">
+            <div style="font-size:64px;line-height:1">🔍</div>
+            <h1>404 · 页面不存在</h1>
+            <p class="sub">您访问的页面可能已被删除、更名或暂时不可用。</p>
+            <p class="hint" th:if="${path != null}">请求地址：<code th:text="${path}">/</code></p>
+            <div class="btn-group" style="justify-content:center;margin-top:18px">
+                <a class="btn" th:href="@{/}">返回首页</a>
+                <a class="btn btn-outline" th:href="@{/tenders}">查看招标公告</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

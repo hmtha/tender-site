@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- 后台左侧导航：active 取 dashboard / tenders / new / users 之一 -->
+<aside class="admin-side" th:fragment="nav(active)">
+    <div class="side-title">后台管理</div>
+    <a th:href="@{/admin}" th:classappend="${active == 'dashboard'} ? 'active'">数据概览</a>
+    <a th:href="@{/admin/tenders}" th:classappend="${active == 'tenders'} ? 'active'">招标项目管理</a>
+    <a th:href="@{/admin/tenders/new}" th:classappend="${active == 'new'} ? 'active'">发布新招标项目</a>
+    <a th:href="@{/admin/users}" th:classappend="${active == 'users'} ? 'active'">供应商账号管理</a>
+    <a th:href="@{/tenders}" target="_blank">前台公告页 ↗</a>
+    <a th:href="@{/awards}" target="_blank">中标公示页 ↗</a>
+</aside>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('403 无权访问')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar}"></header>
+
+<div class="container">
+    <div class="auth-wrap">
+        <div class="auth-card" style="text-align:center">
+            <div style="font-size:64px;line-height:1">⛔</div>
+            <h1>403 · 无权访问</h1>
+            <p class="sub">
+                该功能需要更高的账号权限。管理员功能仅限管理员账号访问，投标功能仅限供应商账号访问。
+            </p>
+            <div class="btn-group" style="justify-content:center;margin-top:18px">
+                <a class="btn" th:href="@{/}">返回首页</a>
+                <a class="btn btn-outline" th:href="@{/login}">切换账号登录</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

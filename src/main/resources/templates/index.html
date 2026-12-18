@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/common :: head('首页')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<section class="hero">
+    <div class="container">
+        <h1>公共资源招标采购平台</h1>
+        <p>面向招标人与投标供应商的一体化电子招投标服务：公告发布、在线投标、开标评标、中标公示全流程线上办理。</p>
+        <div class="hero-stats">
+            <div class="hero-stat">
+                <strong th:text="${openCount}">0</strong>
+                <span>正在进行招标</span>
+            </div>
+            <div class="hero-stat">
+                <strong th:text="${stats.totalTenders}">0</strong>
+                <span>累计发布项目</span>
+            </div>
+            <div class="hero-stat">
+                <strong th:text="${stats.totalBids}">0</strong>
+                <span>累计收到投标</span>
+            </div>
+            <div class="hero-stat">
+                <strong th:text="${awardedCount}">0</strong>
+                <span>已完成定标</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container">
+    <form class="search-panel" action="/tenders" method="get">
+        <div class="field">
+            <label for="keyword">关键词</label>
+            <input type="text" id="keyword" name="keyword" placeholder="项目名称 / 项目编号 / 招标人">
+        </div>
+        <div class="field narrow">
+            <label for="category">项目类别</label>
+            <select id="category" name="category">
+                <option value="">全部类别</option>
+                <option value="工程">工程</option>
+                <option value="货物">货物</option>
+                <option value="服务">服务</option>
+            </select>
+        </div>
+        <div class="field narrow">
+            <label for="status">公告状态</label>
+            <select id="status" name="status">
+                <option value="">全部状态</option>
+                <option value="PUBLISHED">招标中</option>
+                <option value="BIDDING_CLOSED">已截止</option>
+                <option value="EVALUATING">评标中</option>
+                <option value="AWARDED">已定标</option>
+            </select>
+        </div>
+        <div class="field narrow" style="flex:0 0 auto">
+            <button type="submit" class="btn btn-lg btn-block">查询公告</button>
+        </div>
+    </form>
+</div>
+
+<div class="container" style="padding-top:22px">
+    <div class="detail-grid">
+        <div>
+            <div class="card">
+                <div class="card-head">
+                    <h2>最新招标公告</h2>
+                    <a th:href="@{/tenders}">查看全部 →</a>
+                </div>
+                <ul class="tender-list" th:if="${!latestTenders.isEmpty()}">
+                    <li class="tender-item" th:each="t : ${latestTenders}">
+                        <h3><a th:href="@{'/tenders/' + ${t.id}}" th:text="${t.title}">项目名称</a></h3>
+                        <div class="tender-meta">
+                            <span th:classappend="'badge badge-' + ${#strings.toLowerCase(t.status.name())}"
+                                  th:text="${t.status.label}">状态</span>
+                            <span>编号：<b th:text="${t.code}">ZB-2026-0001</b></span>
+                            <span>类别：<b th:text="${t.category}">工程</b></span>
+                            <span>地区：<b th:text="${t.region} ?: '不限'">北京</b></span>
+                            <span>招标人：<b th:text="${t.purchaser}">单位</b></span>
+                            <span th:if="${t.budget != null}">预算：<b class="money" th:text="'¥' + ${#numbers.formatDecimal(t.budget, 1, 'COMMA', 2, 'POINT')}">0</b></span>
+                            <span>投标截止：<b th:text="${#temporals.format(t.bidDeadline, 'yyyy-MM-dd HH:mm')}">-</b></span>
+                        </div>
+                        <p class="tender-summary" th:text="${t.summary}">摘要</p>
+                    </li>
+                </ul>
+                <div class="empty" th:if="${latestTenders.isEmpty()}">
+                    <span class="big">📭</span>
+                    暂无招标公告
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h2>最新中标公示</h2>
+                    <a th:href="@{/awards}">查看全部 →</a>
+                </div>
+                <div class="table-wrap">
+                    <table class="data" th:if="${!recentAwards.isEmpty()}">
+                        <thead>
+                        <tr>
+                            <th>项目名称</th>
+                            <th>中标供应商</th>
+                            <th class="num">中标金额（元）</th>
+                            <th>公示日期</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="a : ${recentAwards}">
+                            <td><a th:href="@{'/tenders/' + ${a.tender.id}}" th:text="${a.tender.title}">项目</a></td>
+                            <td th:text="${a.winnerName()}">供应商</td>
+                            <td class="num money"
+                                th:text="${a.winnerAmount() != null ? #numbers.formatDecimal(a.winnerAmount(), 1, 'COMMA', 2, 'POINT') : '-'}">0</td>
+                            <td th:text="${a.tender.awardTime != null ? #temporals.format(a.tender.awardTime, 'yyyy-MM-dd') : '-'}">-</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                    <div class="empty" th:if="${recentAwards.isEmpty()}">
+                        <span class="big">📄</span>
+                        暂无中标公示
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <aside>
+            <div class="side-card">
+                <h3>投标流程</h3>
+                <div class="kv"><span>① 注册账号</span><span>供应商注册</span></div>
+                <div class="kv"><span>② 查找项目</span><span>浏览招标公告</span></div>
+                <div class="kv"><span>③ 在线投标</span><span>填报报价与文件</span></div>
+                <div class="kv"><span>④ 等待开标</span><span>截止后统一开标</span></div>
+                <div class="kv"><span>⑤ 查看结果</span><span>中标公示</span></div>
+            </div>
+
+            <div class="side-card">
+                <h3>平台数据</h3>
+                <div class="kv"><span>招标中项目</span><span th:text="${stats.openTenders}">0</span></div>
+                <div class="kv"><span>已截止待评标</span><span th:text="${stats.closedTenders}">0</span></div>
+                <div class="kv"><span>已定标项目</span><span th:text="${stats.awardedTenders}">0</span></div>
+                <div class="kv"><span>有效投标数</span><span th:text="${stats.activeBids}">0</span></div>
+                <div class="kv"><span>入驻供应商</span><span th:text="${stats.supplierCount}">0</span></div>
+                <div class="kv">
+                    <span>在招项目预算合计</span>
+                    <span class="money"
+                          th:text="'¥' + ${#numbers.formatDecimal(stats.activeBudget, 1, 'COMMA', 2, 'POINT')}">0</span>
+                </div>
+            </div>
+
+            <div class="side-card">
+                <h3>供应商须知</h3>
+                <p class="hint" style="line-height:1.9">
+                    1. 投标人须在投标截止时间前完成投标文件提交，逾期系统自动关闭投标入口。<br>
+                    2. 投标报价一经提交不得修改，可在截止前撤回后重新投标。<br>
+                    3. 投标文件仅投标人本人与招标人可见，平台对投标信息严格保密。<br>
+                    4. 严禁围标串标，一经查实将取消投标资格并列入黑名单。
+                </p>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>
